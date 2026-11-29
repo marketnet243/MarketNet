@@ -76,6 +76,17 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   );
 }
 
+function RootPending() {
+  return (
+    <div className="grid min-h-screen place-items-center bg-[#F0F2F5] text-slate-400 text-sm">
+      <div className="flex flex-col items-center gap-3">
+        <div className="h-7 w-7 animate-spin rounded-full border-2 border-slate-900 border-t-transparent" />
+        <span className="font-medium text-slate-600">Chargement…</span>
+      </div>
+    </div>
+  );
+}
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     // Replace these placeholders with the app's name and description when first building the app.
@@ -106,6 +117,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   }),
   shellComponent: RootShell,
   component: RootComponent,
+  pendingComponent: RootPending,
   notFoundComponent: NotFoundComponent,
   errorComponent: ErrorComponent,
 });

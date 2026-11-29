@@ -17,6 +17,14 @@ export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>) => ({
     mode: s.mode === "signup" ? "signup" : s.mode === "forgot" ? "forgot" : "login",
   }) as { mode: "login" | "signup" | "forgot" },
+  pendingComponent: () => (
+    <div className="grid min-h-screen place-items-center bg-[#F0F2F5] text-slate-400 text-sm">
+      <div className="flex flex-col items-center gap-3">
+        <div className="h-7 w-7 animate-spin rounded-full border-2 border-slate-900 border-t-transparent" />
+        <span className="font-medium text-slate-600">Chargement…</span>
+      </div>
+    </div>
+  ),
   head: () => ({
     meta: [
       { property: "og:title", content: "Connexion & Inscription — MarketNet" },
@@ -41,15 +49,13 @@ function GoogleIcon({ className }: { className?: string }) {
 // Helper : déterminer la destination intelligente selon le rôle et l'existence d'une boutique
 async function getPostAuthDestination(userId: string): Promise<string> {
   try {
-    // 1. Si Super Admin / Admin -> toujours /admin
-    const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
-    if (isAdmin) return "/admin";
+    const [adminRes, shopRes] = await Promise.all([
+      supabase.rpc("has_role", { _user_id: userId, _role: "admin" }),
+      supabase.from("shops").select("id").eq("owner_id", userId).maybeSingle(),
+    ]);
 
-    // 2. Si commerçant avec boutique -> /dashboard
-    const { data: s } = await supabase.from("shops").select("id").eq("owner_id", userId).maybeSingle();
-    if (s) return "/dashboard";
-
-    // 3. Nouveau commerçant sans boutique -> /onboarding
+    if (adminRes.data) return "/admin";
+    if (shopRes.data) return "/dashboard";
     return "/onboarding";
   } catch (err) {
     console.warn("[getPostAuthDestination] Erreur détection rôle:", err);
@@ -70,6 +76,10 @@ function AuthPage() {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(() =>
+    typeof window !== "undefined" &&
+    (window.location.hash.includes("access_token") || window.location.search.includes("code="))
+  );
   const [sent, setSent] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const sendNewUserNotif = useServerFn(notifyNewUserRegistration);
@@ -82,12 +92,45 @@ function AuthPage() {
   }, [initialMode]);
 
   useEffect(() => {
-    supabase.auth.getUser().then(async ({ data }) => {
-      if (data.user) {
-        const target = await getPostAuthDestination(data.user.id);
-        navigate({ to: target });
+    let isMounted = true;
+
+    async function checkUser(userId: string) {
+      try {
+        const target = await getPostAuthDestination(userId);
+        if (isMounted) {
+          navigate({ to: target });
+        }
+      } catch {
+        if (isMounted) {
+          setIsCheckingAuth(false);
+        }
+      }
+    }
+
+    const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (session?.user && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) {
+        if (isMounted) setIsCheckingAuth(true);
+        await checkUser(session.user.id);
       }
     });
+
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (data.session?.user) {
+        if (isMounted) setIsCheckingAuth(true);
+        await checkUser(data.session.user.id);
+      } else if (
+        typeof window !== "undefined" &&
+        !window.location.hash.includes("access_token") &&
+        !window.location.search.includes("code=")
+      ) {
+        if (isMounted) setIsCheckingAuth(false);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      authListener.subscription.unsubscribe();
+    };
   }, [navigate]);
 
   async function handleGoogleSignIn() {
@@ -260,6 +303,17 @@ function AuthPage() {
     setIsSignUp(false);
     setSignUpStep(1);
     setIsForgot(false);
+  }
+
+  if (isCheckingAuth) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-[#F0F2F5] text-slate-400 text-sm">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-7 w-7 animate-spin rounded-full border-2 border-slate-900 border-t-transparent" />
+          <span className="font-medium text-slate-600">Connexion en cours…</span>
+        </div>
+      </div>
+    );
   }
 
   return (

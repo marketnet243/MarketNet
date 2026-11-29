@@ -31,8 +31,8 @@ export const Route = createFileRoute("/b/$slug")({
     const title = `${shop.name} — Boutique en ligne | Commandes WhatsApp`;
     const desc = shop.description?.slice(0, 160) || `Découvrez le catalogue de ${shop.name}${shop.city ? ` à ${shop.city}` : ""}. Commandez directement sur WhatsApp sans intermédiaire.`;
     const shopUrl = `${origin}/b/${shop.slug}`;
-    const shopCover = shop.banner_url || shop.logo_url;
-    const ogImage = shopCover ? absoluteMediaUrl(shopCover, origin) : null;
+    const shopCover = shop.logo_url || shop.banner_url;
+    const ogImage = absoluteMediaUrl(shopCover, origin, "/og-image.png");
     const isOffline = !shop.is_published || shop.is_suspended;
 
     return {
