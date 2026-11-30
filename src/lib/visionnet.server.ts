@@ -142,7 +142,21 @@ export async function sendVisionNetHttp(
   }
 }
 
+export function isVisionNetProductionEnvironment(): boolean {
+  if (process.env["VN_ALLOW_NON_PROD"] === "true") {
+    return true;
+  }
+  const vercelEnv = process.env["VERCEL_ENV"]?.trim();
+  if (vercelEnv) {
+    return vercelEnv === "production";
+  }
+  return false;
+}
+
 function getVisionNetServerConfig(): { siteId: string; webhookSecret: string } | null {
+  if (!isVisionNetProductionEnvironment()) {
+    return null;
+  }
   const siteId = process.env["VN_SITE_ID"]?.trim();
   const webhookSecret = process.env["VN_WEBHOOK_SECRET"]?.trim();
   if (!siteId || !webhookSecret) return null;

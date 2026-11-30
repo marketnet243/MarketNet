@@ -5,6 +5,7 @@ import {
   buildVisionNetBody,
   computeNextRetryDate,
   sendVisionNetHttp,
+  isVisionNetProductionEnvironment,
 } from "@/lib/visionnet.server";
 import { getVisionNetAttribution } from "@/lib/visionnet-browser";
 
@@ -145,5 +146,46 @@ describe("VisionNet client attribution", () => {
     document.cookie = "vn_ref=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
     window.history.replaceState({}, "", "/auth?vn_ref=REF_QUERY");
     expect(getVisionNetAttribution()).toEqual({ vnRef: "REF_QUERY", visitorId: "VID_COOKIE" });
+  });
+});
+
+describe("VisionNet production environment guard", () => {
+  const originalEnv = { ...process.env };
+
+  afterEach(() => {
+    Object.keys(process.env).forEach((k) => {
+      if (!(k in originalEnv)) delete process.env[k];
+    });
+    Object.assign(process.env, originalEnv);
+  });
+
+  it("retourne false en l'absence de VERCEL_ENV", () => {
+    delete process.env["VERCEL_ENV"];
+    delete process.env["VN_ALLOW_NON_PROD"];
+    expect(isVisionNetProductionEnvironment()).toBe(false);
+  });
+
+  it("retourne false quand VERCEL_ENV est 'preview'", () => {
+    process.env["VERCEL_ENV"] = "preview";
+    delete process.env["VN_ALLOW_NON_PROD"];
+    expect(isVisionNetProductionEnvironment()).toBe(false);
+  });
+
+  it("retourne false quand VERCEL_ENV est 'development'", () => {
+    process.env["VERCEL_ENV"] = "development";
+    delete process.env["VN_ALLOW_NON_PROD"];
+    expect(isVisionNetProductionEnvironment()).toBe(false);
+  });
+
+  it("retourne true quand VERCEL_ENV est 'production'", () => {
+    process.env["VERCEL_ENV"] = "production";
+    delete process.env["VN_ALLOW_NON_PROD"];
+    expect(isVisionNetProductionEnvironment()).toBe(true);
+  });
+
+  it("retourne true quand VN_ALLOW_NON_PROD est 'true' (override local)", () => {
+    delete process.env["VERCEL_ENV"];
+    process.env["VN_ALLOW_NON_PROD"] = "true";
+    expect(isVisionNetProductionEnvironment()).toBe(true);
   });
 });

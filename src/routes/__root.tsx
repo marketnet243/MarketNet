@@ -111,6 +111,13 @@ function isVisionNetExcludedPath(pathname: string): boolean {
   );
 }
 
+const VISIONNET_ALLOWED_HOSTNAMES = [
+  "appmarketnet.vercel.app",
+  "www.appmarketnet.vercel.app",
+] as const;
+
+const VISIONNET_LOADER_SCRIPT = `(function(){var h=window.location.hostname;if(${JSON.stringify(VISIONNET_ALLOWED_HOSTNAMES)}.indexOf(h)===-1)return;var s=document.createElement("script");s.async=true;s.src="https://vision243.vercel.app/tracker.js";s.setAttribute("data-site-id","mkt_bc7b6aca");s.setAttribute("data-key","pk_live_72d03ac7a1ef439188080595a7648e3f6ce54f31");document.head.appendChild(s);})();`;
+
 function RootShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const includeVisionNet = !isVisionNetExcludedPath(pathname);
@@ -120,12 +127,7 @@ function RootShell({ children }: { children: ReactNode }) {
       <head>
         <HeadContent />
         {includeVisionNet && (
-          <script
-            async
-            src="https://vision243.vercel.app/tracker.js"
-            data-site-id="mkt_bc7b6aca"
-            data-key="pk_live_72d03ac7a1ef439188080595a7648e3f6ce54f31"
-          />
+          <script dangerouslySetInnerHTML={{ __html: VISIONNET_LOADER_SCRIPT }} />
         )}
       </head>
       <body>
