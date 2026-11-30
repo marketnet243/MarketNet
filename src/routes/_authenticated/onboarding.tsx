@@ -27,10 +27,7 @@ import { SLUG_RE, WHATSAPP_RE, slugify, mediaUrl } from "@/lib/marketnet";
 import { useMyShop } from "@/hooks/useMyShop";
 import { useServerFn } from "@tanstack/react-start";
 import { notifyMerchantWelcome } from "@/lib/admin.functions";
-import {
-  trackVisionNetActivation,
-  trackVisionNetOnboardingStep,
-} from "@/lib/visionnet.functions";
+import { trackVisionNetActivation } from "@/lib/visionnet.functions";
 import { compressAndUpload } from "@/lib/upload";
 import { cloudinaryUploadSignature } from "@/lib/cloudinary.functions";
 import { cn } from "@/lib/utils";
@@ -90,7 +87,6 @@ function Onboarding() {
   const { data: shop } = useMyShop();
   const set = (p: Partial<ShopDraft>) => setDraft((d) => ({ ...d, ...p }));
   const sendWelcomeMail = useServerFn(notifyMerchantWelcome);
-  const sendVisionNetStep = useServerFn(trackVisionNetOnboardingStep);
   const sendVisionNetActivation = useServerFn(trackVisionNetActivation);
   const signUpload = useServerFn(cloudinaryUploadSignature);
 
@@ -115,17 +111,6 @@ function Onboarding() {
   // ── Sauvegarde automatique de l'étape dans Supabase ──
   const persistStep = async (s: number) => {
     await supabase.auth.updateUser({ data: { onboarding_step: s } });
-    const stepNames: Record<number, string> = {
-      1: "shop_name",
-      2: "shop_sector",
-      3: "shop_whatsapp",
-      4: "shop_appearance",
-      5: "shop_location",
-      6: "shop_review",
-    };
-    sendVisionNetStep({
-      data: { step: stepNames[s] ?? `step_${s}`, stepNumber: s },
-    }).catch(() => {});
   };
 
   // Redirection automatique si le commerçant a déjà une boutique ou est admin
