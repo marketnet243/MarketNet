@@ -131,7 +131,12 @@ describe("VisionNet client attribution", () => {
     document.cookie = "vn_ref=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
     document.cookie = "vn_vid=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
     document.cookie = "__vn_id=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
-    try { window.localStorage.removeItem("vn_ref"); } catch {}
+    try {
+      window.localStorage.removeItem("vn_ref");
+      window.localStorage.removeItem("vn_vid");
+      window.localStorage.removeItem("_vn_ref_cache");
+      window.localStorage.removeItem("_vn_vid_cache");
+    } catch {}
     window.history.replaceState({}, "", "/auth");
   });
 
