@@ -208,24 +208,6 @@ export async function emitVisionNetEvent(input: VisionNetEventInput): Promise<vo
       visitorId,
     });
 
-    // ── LOG PAYLOAD (visible dans les logs Vercel et la console locale) ──
-    console.log(
-      "[VisionNet] → payload envoyé à /api/public/ingest-event :",
-      JSON.stringify(
-        {
-          event_type: body.event_type,
-          external_user_id: body.external_user_id,
-          vn_ref: body.vn_ref,
-          visitor_id: body.visitor_id,
-          ref_code: body.vn_ref,          // alias explicite demandé
-          step: body.step ?? null,
-          metadata: body.metadata,
-        },
-        null,
-        2
-      )
-    );
-
     const { data: queued, error: queueErr } = await (supabaseAdmin as any)
       .from("visionnet_event_queue")
       .insert({
