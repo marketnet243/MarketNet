@@ -43,6 +43,7 @@ import { Route as AuthenticatedDashboardReglagesRouteImport } from './routes/_au
 import { Route as AuthenticatedDashboardSupportRouteImport } from './routes/_authenticated/dashboard.support'
 import { Route as ApiCronProcessAccountDeletionsRouteImport } from './routes/api/cron/process-account-deletions'
 import { Route as ApiCronSubscriptionRemindersRouteImport } from './routes/api/cron/subscription-reminders'
+import { Route as ApiCronVisionnetRetriesRouteImport } from './routes/api/cron/visionnet-retries'
 import { Route as ApiPublicBroadcastTrackRouteImport } from './routes/api/public/broadcast-track'
 import { Route as ApiPublicInvoicePdfRouteImport } from './routes/api/public/invoice-pdf'
 import { Route as ApiPublicWebhookSaspayRouteImport } from './routes/api/public/webhook-saspay'
@@ -242,6 +243,11 @@ const ApiCronSubscriptionRemindersRoute =
     path: '/api/cron/subscription-reminders',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiCronVisionnetRetriesRoute = ApiCronVisionnetRetriesRouteImport.update({
+  id: '/api/cron/visionnet-retries',
+  path: '/api/cron/visionnet-retries',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicBroadcastTrackRoute = ApiPublicBroadcastTrackRouteImport.update({
   id: '/api/public/broadcast-track',
   path: '/api/public/broadcast-track',
@@ -345,6 +351,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/support': typeof AuthenticatedDashboardSupportRouteWithChildren
   '/api/cron/process-account-deletions': typeof ApiCronProcessAccountDeletionsRoute
   '/api/cron/subscription-reminders': typeof ApiCronSubscriptionRemindersRoute
+  '/api/cron/visionnet-retries': typeof ApiCronVisionnetRetriesRoute
   '/api/public/broadcast-track': typeof ApiPublicBroadcastTrackRoute
   '/api/public/invoice-pdf': typeof ApiPublicInvoicePdfRoute
   '/api/public/webhook-saspay': typeof ApiPublicWebhookSaspayRoute
@@ -390,6 +397,7 @@ export interface FileRoutesByTo {
   '/dashboard/support': typeof AuthenticatedDashboardSupportRouteWithChildren
   '/api/cron/process-account-deletions': typeof ApiCronProcessAccountDeletionsRoute
   '/api/cron/subscription-reminders': typeof ApiCronSubscriptionRemindersRoute
+  '/api/cron/visionnet-retries': typeof ApiCronVisionnetRetriesRoute
   '/api/public/broadcast-track': typeof ApiPublicBroadcastTrackRoute
   '/api/public/invoice-pdf': typeof ApiPublicInvoicePdfRoute
   '/api/public/webhook-saspay': typeof ApiPublicWebhookSaspayRoute
@@ -440,6 +448,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/support': typeof AuthenticatedDashboardSupportRouteWithChildren
   '/api/cron/process-account-deletions': typeof ApiCronProcessAccountDeletionsRoute
   '/api/cron/subscription-reminders': typeof ApiCronSubscriptionRemindersRoute
+  '/api/cron/visionnet-retries': typeof ApiCronVisionnetRetriesRoute
   '/api/public/broadcast-track': typeof ApiPublicBroadcastTrackRoute
   '/api/public/invoice-pdf': typeof ApiPublicInvoicePdfRoute
   '/api/public/webhook-saspay': typeof ApiPublicWebhookSaspayRoute
@@ -490,6 +499,7 @@ export interface FileRouteTypes {
     | '/dashboard/support'
     | '/api/cron/process-account-deletions'
     | '/api/cron/subscription-reminders'
+    | '/api/cron/visionnet-retries'
     | '/api/public/broadcast-track'
     | '/api/public/invoice-pdf'
     | '/api/public/webhook-saspay'
@@ -535,6 +545,7 @@ export interface FileRouteTypes {
     | '/dashboard/support'
     | '/api/cron/process-account-deletions'
     | '/api/cron/subscription-reminders'
+    | '/api/cron/visionnet-retries'
     | '/api/public/broadcast-track'
     | '/api/public/invoice-pdf'
     | '/api/public/webhook-saspay'
@@ -584,6 +595,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/support'
     | '/api/cron/process-account-deletions'
     | '/api/cron/subscription-reminders'
+    | '/api/cron/visionnet-retries'
     | '/api/public/broadcast-track'
     | '/api/public/invoice-pdf'
     | '/api/public/webhook-saspay'
@@ -617,6 +629,7 @@ export interface RootRouteChildren {
   BlogIndexRoute: typeof BlogIndexRoute
   ApiCronProcessAccountDeletionsRoute: typeof ApiCronProcessAccountDeletionsRoute
   ApiCronSubscriptionRemindersRoute: typeof ApiCronSubscriptionRemindersRoute
+  ApiCronVisionnetRetriesRoute: typeof ApiCronVisionnetRetriesRoute
   ApiPublicBroadcastTrackRoute: typeof ApiPublicBroadcastTrackRoute
   ApiPublicInvoicePdfRoute: typeof ApiPublicInvoicePdfRoute
   ApiPublicWebhookSaspayRoute: typeof ApiPublicWebhookSaspayRoute
@@ -863,6 +876,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCronSubscriptionRemindersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/cron/visionnet-retries': {
+      id: '/api/cron/visionnet-retries'
+      path: '/api/cron/visionnet-retries'
+      fullPath: '/api/cron/visionnet-retries'
+      preLoaderRoute: typeof ApiCronVisionnetRetriesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/broadcast-track': {
       id: '/api/public/broadcast-track'
       path: '/api/public/broadcast-track'
@@ -1088,6 +1108,7 @@ const rootRouteChildren: RootRouteChildren = {
   BlogIndexRoute: BlogIndexRoute,
   ApiCronProcessAccountDeletionsRoute: ApiCronProcessAccountDeletionsRoute,
   ApiCronSubscriptionRemindersRoute: ApiCronSubscriptionRemindersRoute,
+  ApiCronVisionnetRetriesRoute: ApiCronVisionnetRetriesRoute,
   ApiPublicBroadcastTrackRoute: ApiPublicBroadcastTrackRoute,
   ApiPublicInvoicePdfRoute: ApiPublicInvoicePdfRoute,
   ApiPublicWebhookSaspayRoute: ApiPublicWebhookSaspayRoute,

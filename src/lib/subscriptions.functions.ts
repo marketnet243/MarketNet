@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/lib/imported-database.server";
+import { emitVisionNetEvent } from "@/lib/visionnet.server";
 import { createSasPayCheckout } from "./saspay";
 import {
   calculateSubscriptionDates,
@@ -319,6 +320,20 @@ export async function internalActivateSubscription({
         reviewed_at: new Date().toISOString(),
       })
       .eq("id", paymentId);
+  }
+
+  if (planId !== "free") {
+    await emitVisionNetEvent({
+      eventType: "subscription_activated",
+      externalUserId: actualMerchantId,
+      metadata: {
+        subscription_id: newSub.id,
+        shop_id: shopId,
+        plan_id: planId,
+        period,
+        ...(paymentId ? { payment_id: paymentId } : {}),
+      },
+    });
   }
 
   return newSub;

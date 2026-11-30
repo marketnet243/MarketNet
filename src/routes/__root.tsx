@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -101,8 +102,41 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+function isVisionNetExcludedPath(pathname: string): boolean {
+  return (
+    pathname === "/b" ||
+    pathname.startsWith("/b/") ||
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/")
+  );
+}
+
 function RootShell({ children }: { children: ReactNode }) {
-  return <html lang="fr"><head><HeadContent /></head><body><a href="#main-content" className="skip-link">Aller au contenu</a>{children}<Scripts /></body></html>;
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const includeVisionNet = !isVisionNetExcludedPath(pathname);
+
+  return (
+    <html lang="fr">
+      <head>
+        <HeadContent />
+        {includeVisionNet && (
+          <script
+            async
+            src="https://vision243.vercel.app/tracker.js"
+            data-site-id="mkt_bc7b6aca"
+            data-key="pk_live_72d03ac7a1ef439188080595a7648e3f6ce54f31"
+          />
+        )}
+      </head>
+      <body>
+        <a href="#main-content" className="skip-link">
+          Aller au contenu
+        </a>
+        {children}
+        <Scripts />
+      </body>
+    </html>
+  );
 }
 
 function RootComponent() {

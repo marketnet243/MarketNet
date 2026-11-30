@@ -3,6 +3,7 @@ import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 import { supabaseAdmin } from "@/lib/imported-database.server";
 import { sendSubscriptionReminderEmail } from "@/lib/support-email.server";
 import { determineSubscriptionStatus } from "@/lib/subscriptions";
+import { emitVisionNetEvent, processVisionNetRetryQueue } from "@/lib/visionnet.server";
 
 /**
  * Route cron quotidienne : /api/cron/subscription-reminders
@@ -32,7 +33,8 @@ async function handleCron({ request }: { request: Request }) {
         }
 
         if (!subs?.length) {
-          return new Response(JSON.stringify({ sent: 0, skipped: 0 }), { status: 200 });
+          const visionnetQueue = await processVisionNetRetryQueue();
+          return new Response(JSON.stringify({ sent: 0, skipped: 0, visionnetQueue }), { status: 200 });
         }
 
         let sent = 0;
@@ -112,15 +114,29 @@ async function handleCron({ request }: { request: Request }) {
               subscription_id: sub.id,
               type_rappel: typeRappel,
             });
+            if (typeRappel === "expiration") {
+              await emitVisionNetEvent({
+                eventType: "subscription_cancelled",
+                externalUserId: sub.merchant_id,
+                metadata: {
+                  reason: "expired",
+                  subscription_id: sub.id,
+                  shop_id: sub.shop_id,
+                  plan_id: sub.plan_id,
+                },
+              });
+            }
             sent++;
           } else {
             skipped++;
           }
         }
 
+        const visionnetQueue = await processVisionNetRetryQueue();
+
         console.log(`[CronReminders] Terminé : ${sent} envoyé(s), ${skipped} ignoré(s).`);
   return new Response(
-    JSON.stringify({ success: true, sent, skipped, processedAt: now.toISOString() }),
+    JSON.stringify({ success: true, sent, skipped, visionnetQueue, processedAt: now.toISOString() }),
     { status: 200, headers: { "Content-Type": "application/json" } }
   );
 }

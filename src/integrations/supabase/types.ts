@@ -381,6 +381,10 @@ export type Database = {
           full_name: string | null
           id: string
           status: string
+          vn_attributed_at: string | null
+          vn_ref: string | null
+          vn_signup_sent_at: string | null
+          vn_vid: string | null
         }
         Insert: {
           created_at?: string
@@ -388,6 +392,10 @@ export type Database = {
           full_name?: string | null
           id: string
           status?: string
+          vn_attributed_at?: string | null
+          vn_ref?: string | null
+          vn_signup_sent_at?: string | null
+          vn_vid?: string | null
         }
         Update: {
           created_at?: string
@@ -395,6 +403,10 @@ export type Database = {
           full_name?: string | null
           id?: string
           status?: string
+          vn_attributed_at?: string | null
+          vn_ref?: string | null
+          vn_signup_sent_at?: string | null
+          vn_vid?: string | null
         }
         Relationships: []
       }

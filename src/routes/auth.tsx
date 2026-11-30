@@ -12,6 +12,8 @@ import { AuthShell } from "@/components/auth/AuthShell";
 import { useServerFn } from "@tanstack/react-start";
 import { lovable } from "@/integrations/lovable/index";
 import { notifyNewUserRegistration } from "@/lib/admin.functions";
+import { getVisionNetAttribution } from "@/lib/visionnet-browser";
+import { syncVisionNetAttributionAndSignup } from "@/lib/visionnet.functions";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>) => ({
@@ -83,6 +85,7 @@ function AuthPage() {
   const [sent, setSent] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const sendNewUserNotif = useServerFn(notifyNewUserRegistration);
+  const syncVisionNet = useServerFn(syncVisionNetAttributionAndSignup);
 
   useEffect(() => {
     setIsSignUp(initialMode === 'signup');
@@ -96,6 +99,16 @@ function AuthPage() {
 
     async function checkUser(userId: string) {
       try {
+        const attr = getVisionNetAttribution();
+        syncVisionNet({
+          data: {
+            vnRef: attr.vnRef,
+            visitorId: attr.visitorId,
+            isExplicitSignup: false,
+            authMethod: "google",
+          },
+        }).catch(() => {});
+
         const target = await getPostAuthDestination(userId);
         if (isMounted) {
           navigate({ to: target });
@@ -213,6 +226,15 @@ function AuthPage() {
       sendNewUserNotif({ data: { email: emailRes.data, fullName: nameRes.data } }).catch(() => {});
 
       if (data.session) {
+        const attr = getVisionNetAttribution();
+        syncVisionNet({
+          data: {
+            vnRef: attr.vnRef,
+            visitorId: attr.visitorId,
+            isExplicitSignup: true,
+            authMethod: "email",
+          },
+        }).catch(() => {});
         toast.success("Bienvenue sur MarketNet !");
         navigate({ to: "/onboarding" });
         return;
@@ -225,6 +247,15 @@ function AuthPage() {
       });
 
       if (loginData?.session) {
+        const attr = getVisionNetAttribution();
+        syncVisionNet({
+          data: {
+            vnRef: attr.vnRef,
+            visitorId: attr.visitorId,
+            isExplicitSignup: true,
+            authMethod: "email",
+          },
+        }).catch(() => {});
         toast.success("Bienvenue sur MarketNet !");
         navigate({ to: "/onboarding" });
         return;

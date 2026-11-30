@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 import { supabaseAdmin } from "@/lib/imported-database.server";
+import { emitVisionNetEvent, getUserVisionNetAttribution } from "@/lib/visionnet.server";
 
 // Route cron : /api/cron/process-account-deletions
 // Cadence recommandee : toutes les 10 minutes
@@ -119,17 +120,31 @@ async function handleCron({ request }: { request: Request }) {
       let merchantEmail = "";
       let merchantName = "";
       let shopName = "";
+      let activeSub: { id: string; shop_id: string; plan_id: string } | null = null;
+      let vnAttr: { vnRef: string | null; visitorId: string | null } = { vnRef: null, visitorId: null };
 
       try {
-        const [{ data: userRec }, { data: shopRec }] = await Promise.all([
+        const [{ data: userRec }, { data: shopRec }, { data: subRec }, attr] = await Promise.all([
           supabaseAdmin.auth.admin.getUserById(req.user_id),
           req.shop_id
             ? supabaseAdmin.from("shops").select("name").eq("id", req.shop_id).maybeSingle()
             : Promise.resolve({ data: null }),
+          supabaseAdmin
+            .from("merchant_subscriptions")
+            .select("id, shop_id, plan_id")
+            .eq("merchant_id", req.user_id)
+            .in("statut", ["actif", "grâce"])
+            .neq("plan_id", "free")
+            .order("fin", { ascending: false })
+            .limit(1)
+            .maybeSingle(),
+          getUserVisionNetAttribution(req.user_id),
         ]);
         merchantEmail = userRec?.user?.email ?? "";
         merchantName = userRec?.user?.user_metadata?.full_name ?? "";
         shopName = (shopRec as any)?.name ?? "";
+        activeSub = subRec ?? null;
+        vnAttr = attr;
       } catch (lookupErr) {
         console.warn("[CronDeletion] Impossible de lire les infos commercant avant suppression:", lookupErr);
       }
@@ -143,6 +158,21 @@ async function handleCron({ request }: { request: Request }) {
         errors.push(req.id);
         skipped++;
         continue;
+      }
+
+      if (activeSub) {
+        await emitVisionNetEvent({
+          eventType: "subscription_cancelled",
+          externalUserId: req.user_id,
+          vnRef: vnAttr.vnRef,
+          visitorId: vnAttr.visitorId,
+          metadata: {
+            reason: "account_deleted",
+            subscription_id: activeSub.id,
+            shop_id: activeSub.shop_id,
+            plan_id: activeSub.plan_id,
+          },
+        });
       }
 
       if (result?.skipped) {
