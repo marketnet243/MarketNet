@@ -7,7 +7,7 @@ import {
   sendVisionNetHttp,
   isVisionNetProductionEnvironment,
 } from "@/lib/visionnet.server";
-import { getVisionNetAttribution } from "@/lib/visionnet-browser";
+import { getVisionNetAttribution, initVisionNetRef } from "@/lib/visionnet-browser";
 
 describe("VisionNet server signing & payload", () => {
   it("signe le corps brut avec HMAC-SHA256(timestamp + '.' + rawBody) en hex minuscule", () => {
@@ -126,12 +126,34 @@ describe("VisionNet HTTP transport", () => {
 describe("VisionNet client attribution", () => {
   beforeEach(() => {
     delete window.VisionNet;
+    delete window.__vn_visitor_id;
+    delete window.__vn_ref;
     document.cookie = "vn_ref=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
     document.cookie = "vn_vid=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
+    document.cookie = "__vn_id=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
+    try { window.localStorage.removeItem("vn_ref"); } catch {}
     window.history.replaceState({}, "", "/auth");
   });
 
-  it("lit prioritairement window.VisionNet puis les cookies puis ?vn_ref=", () => {
+  it("window.__vn_visitor_id et __vn_ref (tracker.js) ont la priorité maximale", () => {
+    window.__vn_visitor_id = "VID_TRACKER";
+    window.__vn_ref = "REF_TRACKER";
+    expect(getVisionNetAttribution()).toEqual({ vnRef: "REF_TRACKER", visitorId: "VID_TRACKER" });
+  });
+
+  it("lit le cookie __vn_id pour le visitor_id (cookie tracker.js)", () => {
+    document.cookie = "__vn_id=VID_COOKIE_VN; path=/";
+    expect(getVisionNetAttribution().visitorId).toBe("VID_COOKIE_VN");
+  });
+
+  it("lit vn_ref depuis localStorage persisté par initVisionNetRef()", () => {
+    window.history.replaceState({}, "", "/auth?vn_ref=REF_URL");
+    initVisionNetRef();
+    window.history.replaceState({}, "", "/onboarding"); // simulate navigation away
+    expect(getVisionNetAttribution().vnRef).toBe("REF_URL");
+  });
+
+  it("lit prioritairement window.VisionNet puis localStorage puis cookies puis ?vn_ref=", () => {
     window.VisionNet = {
       getRef: () => "REF_API",
       getVisitorId: () => "VID_API",

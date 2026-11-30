@@ -16,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { initVisionNetRef } from "../lib/visionnet-browser";
 
 function NotFoundComponent() {
   return (
@@ -144,6 +145,9 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useEffect(() => {
+    // Persiste ?vn_ref= dès le premier chargement pour attribution fiable à l'inscription
+    initVisionNetRef();
+
     const { data } = supabase.auth.onAuthStateChange(event => {
       if (event === "SIGNED_OUT") { sessionStorage.removeItem("marketnet-auth-return"); queryClient.clear(); }
       if (event === "SIGNED_IN") {
