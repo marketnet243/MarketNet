@@ -2,7 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "rewrites": [
-    { "source": "/sitemap.xml", "destination": "/sitemap/xml" },
     { "source": "/robots.txt", "destination": "/robots/txt" }
   ],
   "buildCommand": "node scripts/deploy-prebuild.mjs && NITRO_PRESET=vercel npm run build",
