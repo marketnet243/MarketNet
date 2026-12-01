@@ -60,12 +60,26 @@ export function signVisionNetPayload(
 }
 
 export function buildVisionNetBody(input: VisionNetEventInput): VisionNetRequestBody {
+  const rawMetadata = input.metadata ?? {};
+  const metadata: Record<string, unknown> = {};
+
+  for (const [key, value] of Object.entries(rawMetadata)) {
+    if (key === "email" || value === undefined) continue;
+    if (key === "name") {
+      if (typeof value === "string" && value.trim().length > 0) {
+        metadata["name"] = value.trim();
+      }
+      continue;
+    }
+    metadata[key] = value;
+  }
+
   const body: VisionNetRequestBody = {
     event_type: input.eventType,
     external_user_id: input.externalUserId,
     vn_ref: input.vnRef ?? null,
     visitor_id: input.visitorId ?? null,
-    metadata: input.metadata ?? {},
+    metadata,
   };
 
   if (input.step) {
@@ -163,23 +177,33 @@ function getVisionNetServerConfig(): { siteId: string; webhookSecret: string } |
   return { siteId, webhookSecret };
 }
 
-export async function getUserVisionNetAttribution(
+async function getUserVisionNetProfile(
   userId: string
-): Promise<{ vnRef: string | null; visitorId: string | null }> {
+): Promise<{ vnRef: string | null; visitorId: string | null; fullName: string | null }> {
   try {
     const { data } = await supabaseAdmin
       .from("profiles")
-      .select("vn_ref, vn_vid")
+      .select("vn_ref, vn_vid, full_name")
       .eq("id", userId)
       .maybeSingle();
+
+    const trimmedName = data?.full_name?.trim() || null;
 
     return {
       vnRef: data?.vn_ref ?? null,
       visitorId: data?.vn_vid ?? null,
+      fullName: trimmedName,
     };
   } catch {
-    return { vnRef: null, visitorId: null };
+    return { vnRef: null, visitorId: null, fullName: null };
   }
+}
+
+export async function getUserVisionNetAttribution(
+  userId: string
+): Promise<{ vnRef: string | null; visitorId: string | null }> {
+  const profile = await getUserVisionNetProfile(userId);
+  return { vnRef: profile.vnRef, visitorId: profile.visitorId };
 }
 
 /**
@@ -195,17 +219,34 @@ export async function emitVisionNetEvent(input: VisionNetEventInput): Promise<vo
   try {
     let vnRef = input.vnRef ?? null;
     let visitorId = input.visitorId ?? null;
+    const providedName =
+      typeof input.metadata?.["name"] === "string" && input.metadata["name"].trim().length > 0
+        ? input.metadata["name"].trim()
+        : null;
 
-    if (vnRef === null && visitorId === null) {
-      const stored = await getUserVisionNetAttribution(input.externalUserId);
-      vnRef = stored.vnRef;
-      visitorId = stored.visitorId;
+    let resolvedName = providedName;
+
+    if ((vnRef === null && visitorId === null) || resolvedName === null) {
+      const stored = await getUserVisionNetProfile(input.externalUserId);
+      if (vnRef === null && visitorId === null) {
+        vnRef = stored.vnRef;
+        visitorId = stored.visitorId;
+      }
+      if (resolvedName === null) {
+        resolvedName = stored.fullName;
+      }
     }
+
+    const enrichedMetadata: Record<string, unknown> = {
+      ...(input.metadata ?? {}),
+      ...(resolvedName ? { name: resolvedName } : {}),
+    };
 
     const body = buildVisionNetBody({
       ...input,
       vnRef,
       visitorId,
+      metadata: enrichedMetadata,
     });
 
     const { data: queued, error: queueErr } = await (supabaseAdmin as any)
@@ -216,7 +257,7 @@ export async function emitVisionNetEvent(input: VisionNetEventInput): Promise<vo
         vn_ref: vnRef,
         visitor_id: visitorId,
         step: input.step ?? null,
-        metadata: input.metadata ?? {},
+        metadata: body.metadata,
         status: "pending",
         attempts: 0,
         next_retry_at: new Date().toISOString(),

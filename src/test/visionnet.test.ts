@@ -57,6 +57,23 @@ describe("VisionNet server signing & payload", () => {
     });
   });
 
+  it("inclut metadata.name s'il est fourni et exclut email ou nom vide", () => {
+    const withName = buildVisionNetBody({
+      eventType: "signup",
+      externalUserId: "user-123",
+      metadata: { name: "  Landry Ngoy  ", email: "landry@example.com" },
+    });
+    expect(withName.metadata).toEqual({ name: "Landry Ngoy" });
+    expect("email" in withName.metadata).toBe(false);
+
+    const withEmptyName = buildVisionNetBody({
+      eventType: "signup",
+      externalUserId: "user-123",
+      metadata: { name: "   " },
+    });
+    expect(withEmptyName.metadata).toEqual({});
+  });
+
   it("calcule un backoff progressif et respecte Retry-After", () => {
     const now = new Date("2026-11-30T00:00:00.000Z");
     expect(computeNextRetryDate(1, null, now).toISOString()).toBe("2026-11-30T00:01:00.000Z");

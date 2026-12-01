@@ -24,7 +24,7 @@ export const syncVisionNetAttributionAndSignup = createServerFn({ method: "POST"
 
     const { data: profile } = await sb
       .from("profiles")
-      .select("id, created_at, vn_ref, vn_vid, vn_signup_sent_at")
+      .select("id, created_at, full_name, vn_ref, vn_vid, vn_signup_sent_at")
       .eq("id", userId)
       .maybeSingle();
 
@@ -69,6 +69,7 @@ export const syncVisionNetAttributionAndSignup = createServerFn({ method: "POST"
         .maybeSingle();
 
       if (claimed) {
+        const userName = profile.full_name?.trim() || null;
         await emitVisionNetEvent({
           eventType: "signup",
           externalUserId: userId,
@@ -76,6 +77,7 @@ export const syncVisionNetAttributionAndSignup = createServerFn({ method: "POST"
           visitorId: nextVid,
           metadata: {
             auth_method: data.authMethod ?? (data.isExplicitSignup ? "email" : "google"),
+            ...(userName ? { name: userName } : {}),
           },
         });
       }
